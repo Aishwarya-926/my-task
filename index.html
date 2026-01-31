@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Task Manager</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* Header & Controls */
+        header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .view-controls {
+            display: flex;
+            background: #e5e7eb;
+            padding: 5px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .view-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .view-btn.active {
+            background: var(--card);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            color: var(--primary);
+        }
+
+        /* Input Form */
+        .task-form {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        #taskInput { flex: 2; }
+        #projectInput { flex: 1; min-width: 100px; }
+
+        button.add-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Task List */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .project-group {
+            margin-bottom: 20px;
+        }
+
+        .project-title {
+            font-size: 1.1em;
+            color: var(--primary);
+            margin-bottom: 10px;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 5px;
+        }
+
+        .task-card {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: 0.2s;
+        }
+
+        .task-card.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .task-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-badge {
+            font-size: 0.75em;
+            background: #e0e7ff;
+            color: var(--primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .delete-btn {
+            background: transparent;
+            color: #9ca3af;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2em;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger);
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Task Master</h1>
+    </header>
+
+    <!-- Form to add tasks -->
+    <form class="task-form" id="taskForm">
+        <input type="text" id="taskInput" placeholder="What needs to be done?" required>
+        <input type="text" id="projectInput" placeholder="Project" list="projectList">
+        <datalist id="projectList"></datalist> <!-- Auto-suggestions for projects -->
+        <button type="submit" class="add-btn">Add</button>
+    </form>
+
+    <!-- Toggle Views -->
+    <div class="view-controls">
+        <button class="view-btn active" onclick="setView('list')">All Tasks</button>
+        <button class="view-btn" onclick="setView('project')">By Project</button>
+    </div>
+
+    <!-- Container where tasks appear -->
+    <div id="appContainer"></div>
+</div>
+
+<script>
+    // State management
+    let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+    let currentView = 'list'; // 'list' or 'project'
+
+    // DOM Elements
+    const form = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const projectInput = document.getElementById('projectInput');
+    const appContainer = document.getElementById('appContainer');
+    const projectListOptions = document.getElementById('projectList');
+    const buttons = document.querySelectorAll('.view-btn');
+
+    // 1. Save and Load Data
+    function saveData() {
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+        updateProjectSuggestions();
+        render();
+    }
+
+    function updateProjectSuggestions() {
+        // Get unique projects for autocomplete
+        const projects = [...new Set(tasks.map(t => t.project))];
+        projectListOptions.innerHTML = projects.map(p => `<option value="${p}">`).join('');
+    }
+
+    // 2. Add Task
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = taskInput.value.trim();
+        const project = projectInput.value.trim() || 'General'; // Default to 'General'
+
+        if (text) {
+            const newTask = {
+                id: Date.now(),
+                text: text,
+                project: project,
+                completed: false
+            };
+            tasks.push(newTask);
+            saveData();
+            taskInput.value = '';
+            // We keep the project name in the input for rapid entry
+        }
+    });
+
+    // 3. Delete & Toggle Task
+    window.toggleTask = (id) => {
+        tasks = tasks.map(t => t.id === id ? {...t, completed: !t.completed} : t);
+        saveData();
+    };
+
+    window.deleteTask = (id) => {
+        if(confirm('Delete this task?')) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveData();
+        }
+    };
+
+    // 4. View Switching
+    window.setView = (view) => {
+        currentView = view;
+        // Update button styles
+        buttons.forEach(btn => btn.classList.remove('active'));
+        if (view === 'list') buttons[0].classList.add('active');
+        else buttons[1].classList.add('active');
+        render();
+    };
+
+    // 5. Render Logic
+    function render() {
+        appContainer.innerHTML = '';
+
+        if (tasks.length === 0) {
+            appContainer.innerHTML = '<p style="text-align:center; color:#888;">No tasks yet. Add one!</p>';
+            return;
+        }
+
+        if (currentView === 'list') {
+            renderListView();
+        } else {
+            renderProjectView();
+        }
+    }
+
+    function createCardHTML(task) {
+        return `
+            <div class="task-card ${task.completed ? 'completed' : ''}">
+                <div class="task-info">
+                    <input type="checkbox" class="checkbox" 
+                        ${task.completed ? 'checked' : ''} 
+                        onchange="toggleTask(${task.id})">
+                    <div>
+                        <div>${task.text}</div>
+                        <div class="task-badge">${task.project}</div>
+                    </div>
+                </div>
+                <button class="delete-btn" onclick="deleteTask(${task.id})">&times;</button>
+            </div>
+        `;
+    }
+
+    function renderListView() {
+        const listDiv = document.createElement('div');
+        listDiv.className = 'task-list';
+        // Sort: Pending first, then Completed
+        const sortedTasks = [...tasks].sort((a, b) => a.completed - b.completed);
+        
+        listDiv.innerHTML = sortedTasks.map(task => createCardHTML(task)).join('');
+        appContainer.appendChild(listDiv);
+    }
+
+    function renderProjectView() {
+        // Get unique projects
+        const projects = [...new Set(tasks.map(t => t.project))].sort();
+
+        projects.forEach(project => {
+            const projectGroup = document.createElement('div');
+            projectGroup.className = 'project-group';
+            
+            const projectTasks = tasks.filter(t => t.project === project);
+            
+            projectGroup.innerHTML = `
+                <div class="project-title">${project} (${projectTasks.length})</div>
+                <div class="task-list">
+                    ${projectTasks.map(task => createCardHTML(task)).join('')}
+                </div>
+            `;
+            appContainer.appendChild(projectGroup);
+        });
+    }
+
+    // Initial Init
+    updateProjectSuggestions();
+    render();
+
+</script>
+</body>
+</html>
