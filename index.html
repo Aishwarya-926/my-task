@@ -3,22 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Task Manager</title>
+    <title>Focus | Personal Task Manager</title>
+    
+    <!-- Import Modern Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    
     <style>
         :root {
-            --primary: #2563eb;
-            --bg: #f3f4f6;
-            --card: #ffffff;
+            /* Dynamic Theme Color (Default Purple) */
+            --primary: #8b5cf6; 
+            --primary-light: #ddd6fe;
+            
+            --bg-gradient: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            --glass: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
             --text: #1f2937;
+            --text-muted: #6b7280;
             --danger: #ef4444;
-            --success: #10b981;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg);
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-gradient);
             color: var(--text);
             margin: 0;
+            min-height: 100vh;
             padding: 20px;
             display: flex;
             justify-content: center;
@@ -26,21 +36,48 @@
 
         .container {
             width: 100%;
-            max-width: 600px;
+            max-width: 550px;
+            position: relative;
         }
 
-        /* Header & Controls */
+        /* --- Header & Greeting --- */
         header {
-            margin-bottom: 20px;
-            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 30px;
+            padding: 0 10px;
         }
 
+        .greeting-box h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .greeting-box p {
+            margin: 5px 0 0 0;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .settings-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            transition: color 0.3s;
+        }
+        .settings-btn:hover { color: var(--primary); }
+
+        /* --- View Toggle Pills --- */
         .view-controls {
             display: flex;
-            background: #e5e7eb;
+            background: rgba(0,0,0,0.05);
             padding: 5px;
-            border-radius: 8px;
-            margin-bottom: 20px;
+            border-radius: 50px;
+            margin-bottom: 25px;
         }
 
         .view-btn {
@@ -49,156 +86,332 @@
             border: none;
             background: transparent;
             cursor: pointer;
-            border-radius: 5px;
+            border-radius: 40px;
+            font-family: inherit;
             font-weight: 600;
-            transition: 0.2s;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
         }
 
         .view-btn.active {
-            background: var(--card);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background: white;
             color: var(--primary);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
 
-        /* Input Form */
-        .task-form {
-            background: var(--card);
+        /* --- Input Area --- */
+        .input-group {
+            background: white;
             padding: 15px;
-            border-radius: 12px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            border: 1px solid white;
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+
+        .input-group:focus-within {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.1);
         }
 
         input {
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
+            border: none;
+            background: #f3f4f6;
+            padding: 12px 15px;
+            border-radius: 12px;
+            font-family: inherit;
             outline: none;
         }
 
-        #taskInput { flex: 2; }
-        #projectInput { flex: 1; min-width: 100px; }
+        input:focus { background: #fff; box-shadow: 0 0 0 2px var(--primary-light); }
+        
+        #taskInput { flex: 2; font-weight: 500; }
+        #projectInput { flex: 1; min-width: 80px; font-size: 0.9em; }
 
-        button.add-btn {
-            background-color: var(--primary);
+        .add-btn {
+            background: var(--primary);
             color: white;
             border: none;
-            padding: 10px 20px;
-            border-radius: 6px;
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
             cursor: pointer;
-            font-weight: bold;
-        }
-
-        /* Task List */
-        .task-list {
             display: flex;
-            flex-direction: column;
-            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: 0.3s;
         }
+        .add-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
 
-        .project-group {
-            margin-bottom: 20px;
-        }
-
-        .project-title {
-            font-size: 1.1em;
-            color: var(--primary);
-            margin-bottom: 10px;
-            border-bottom: 2px solid #e5e7eb;
-            padding-bottom: 5px;
+        /* --- Task List --- */
+        .project-group-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin: 25px 0 10px 5px;
+            font-weight: 600;
         }
 
         .task-card {
-            background: var(--card);
-            padding: 15px;
-            border-radius: 8px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            padding: 16px;
+            border-radius: 16px;
+            margin-bottom: 12px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            transition: 0.2s;
+            justify-content: space-between;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            background: white;
         }
 
         .task-card.completed {
             opacity: 0.6;
+            background: rgba(240, 240, 240, 0.5);
+        }
+
+        .task-card.completed .task-text {
             text-decoration: line-through;
+            color: var(--text-muted);
         }
 
-        .task-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
+        /* Checkbox Custom */
+        .check-container {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            cursor: pointer;
+            user-select: none;
         }
 
-        .task-badge {
-            font-size: 0.75em;
-            background: #e0e7ff;
+        .check-container input { display: none; }
+        .checkmark {
+            position: absolute;
+            top: -10px;
+            left: 0;
+            height: 22px;
+            width: 22px;
+            background-color: #eee;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+        .check-container:hover input ~ .checkmark { background-color: #ccc; }
+        .check-container input:checked ~ .checkmark { background-color: var(--primary); }
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        .check-container input:checked ~ .checkmark:after {
+            display: block;
+            left: 8px;
+            top: 4px;
+            width: 4px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .task-details { flex-grow: 1; }
+        .task-text { font-size: 1.05rem; }
+        
+        .project-badge {
+            font-size: 0.7rem;
+            background: var(--primary-light);
             color: var(--primary);
-            padding: 2px 6px;
-            border-radius: 4px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-top: 4px;
+            font-weight: 600;
         }
 
         .delete-btn {
             background: transparent;
-            color: #9ca3af;
+            border: none;
+            color: #d1d5db;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            transition: 0.2s;
+        }
+        .delete-btn:hover { color: var(--danger); }
+
+        /* --- Settings Modal --- */
+        #settingsModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 350px;
+            text-align: center;
+        }
+        .color-options { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+        .color-dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: 0.2s; }
+        .color-dot:hover { transform: scale(1.1); }
+        
+        .save-pref-btn {
+            background: var(--text);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
             border: none;
             cursor: pointer;
-            font-size: 1.2em;
+            width: 100%;
+            font-weight: 600;
         }
 
-        .delete-btn:hover {
-            color: var(--danger);
+        /* Animations */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
+        .animate-enter { animation: slideIn 0.3s ease forwards; }
 
-        .checkbox {
-            width: 20px;
-            height: 20px;
-            cursor: pointer;
-        }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <header>
-        <h1>Task Master</h1>
-    </header>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="greeting-box">
+                <p id="dateDisplay">Today</p>
+                <h1 id="greeting">Hello, there</h1>
+            </div>
+            <button class="settings-btn" onclick="openSettings()">⚙️</button>
+        </header>
 
-    <!-- Form to add tasks -->
-    <form class="task-form" id="taskForm">
-        <input type="text" id="taskInput" placeholder="What needs to be done?" required>
-        <input type="text" id="projectInput" placeholder="Project" list="projectList">
-        <datalist id="projectList"></datalist> <!-- Auto-suggestions for projects -->
-        <button type="submit" class="add-btn">Add</button>
-    </form>
+        <!-- View Controls -->
+        <div class="view-controls">
+            <button class="view-btn active" onclick="setView('list')">All Tasks</button>
+            <button class="view-btn" onclick="setView('project')">Projects</button>
+        </div>
 
-    <!-- Toggle Views -->
-    <div class="view-controls">
-        <button class="view-btn active" onclick="setView('list')">All Tasks</button>
-        <button class="view-btn" onclick="setView('project')">By Project</button>
+        <!-- Input Area -->
+        <form class="input-group" id="taskForm">
+            <input type="text" id="taskInput" placeholder="Add a new task..." required autocomplete="off">
+            <input type="text" id="projectInput" placeholder="Project" list="projectList" autocomplete="off">
+            <datalist id="projectList"></datalist>
+            <button type="submit" class="add-btn">+</button>
+        </form>
+
+        <!-- Task List -->
+        <div id="appContainer"></div>
     </div>
 
-    <!-- Container where tasks appear -->
-    <div id="appContainer"></div>
-</div>
+    <!-- Settings Modal -->
+    <div id="settingsModal">
+        <div class="modal-content">
+            <h2>Personalize</h2>
+            <p>What should we call you?</p>
+            <input type="text" id="userNameInput" placeholder="Your Name" style="width: 80%; text-align:center; margin-bottom:10px;">
+            
+            <p>Pick an accent color:</p>
+            <div class="color-options">
+                <div class="color-dot" style="background:#8b5cf6" onclick="setTheme('#8b5cf6', '#ddd6fe')"></div> <!-- Purple -->
+                <div class="color-dot" style="background:#2563eb" onclick="setTheme('#2563eb', '#dbeafe')"></div> <!-- Blue -->
+                <div class="color-dot" style="background:#059669" onclick="setTheme('#059669', '#d1fae5')"></div> <!-- Green -->
+                <div class="color-dot" style="background:#db2777" onclick="setTheme('#db2777', '#fce7f3')"></div> <!-- Pink -->
+                <div class="color-dot" style="background:#ea580c" onclick="setTheme('#ea580c', '#ffedd5')"></div> <!-- Orange -->
+            </div>
+            <br>
+            <button class="save-pref-btn" onclick="savePreferences()">Save</button>
+        </div>
+    </div>
 
 <script>
-    // State management
+    // --- State & DOM ---
     let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
-    let currentView = 'list'; // 'list' or 'project'
+    let preferences = JSON.parse(localStorage.getItem('myPrefs')) || { name: 'Friend', primary: '#8b5cf6', secondary: '#ddd6fe' };
+    let currentView = 'list';
 
-    // DOM Elements
-    const form = document.getElementById('taskForm');
-    const taskInput = document.getElementById('taskInput');
-    const projectInput = document.getElementById('projectInput');
     const appContainer = document.getElementById('appContainer');
     const projectListOptions = document.getElementById('projectList');
     const buttons = document.querySelectorAll('.view-btn');
 
-    // 1. Save and Load Data
+    // --- Initialization ---
+    function init() {
+        applyTheme(preferences.primary, preferences.secondary);
+        updateDate();
+        updateGreeting();
+        
+        // If first time user (default name), show settings
+        if(preferences.name === 'Friend' && tasks.length === 0) {
+            openSettings();
+        }
+
+        updateProjectSuggestions();
+        render();
+    }
+
+    // --- Personalization Logic ---
+    function updateDate() {
+        const options = { weekday: 'long', month: 'long', day: 'numeric' };
+        document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-US', options);
+    }
+
+    function updateGreeting() {
+        const hour = new Date().getHours();
+        let greeting = "Good Morning";
+        if(hour >= 12) greeting = "Good Afternoon";
+        if(hour >= 18) greeting = "Good Evening";
+        
+        document.getElementById('greeting').innerHTML = `${greeting}, <span style="color:var(--primary)">${preferences.name}</span>`;
+    }
+
+    function openSettings() {
+        document.getElementById('settingsModal').style.display = 'flex';
+        document.getElementById('userNameInput').value = preferences.name;
+    }
+
+    function savePreferences() {
+        const newName = document.getElementById('userNameInput').value.trim() || 'Friend';
+        preferences.name = newName;
+        localStorage.setItem('myPrefs', JSON.stringify(preferences));
+        
+        updateGreeting();
+        document.getElementById('settingsModal').style.display = 'none';
+        render(); // Re-render to apply color changes if any
+    }
+
+    function setTheme(primary, light) {
+        preferences.primary = primary;
+        preferences.secondary = light;
+        applyTheme(primary, light);
+    }
+
+    function applyTheme(primary, light) {
+        document.documentElement.style.setProperty('--primary', primary);
+        document.documentElement.style.setProperty('--primary-light', light);
+    }
+
+    // --- Core Task Logic ---
     function saveData() {
         localStorage.setItem('myTasks', JSON.stringify(tasks));
         updateProjectSuggestions();
@@ -206,120 +419,102 @@
     }
 
     function updateProjectSuggestions() {
-        // Get unique projects for autocomplete
         const projects = [...new Set(tasks.map(t => t.project))];
         projectListOptions.innerHTML = projects.map(p => `<option value="${p}">`).join('');
     }
 
-    // 2. Add Task
-    form.addEventListener('submit', (e) => {
+    document.getElementById('taskForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const text = taskInput.value.trim();
-        const project = projectInput.value.trim() || 'General'; // Default to 'General'
+        const input = document.getElementById('taskInput');
+        const projInput = document.getElementById('projectInput');
+        const text = input.value.trim();
+        const project = projInput.value.trim() || 'General';
 
         if (text) {
-            const newTask = {
-                id: Date.now(),
-                text: text,
-                project: project,
-                completed: false
-            };
-            tasks.push(newTask);
+            tasks.push({ id: Date.now(), text, project, completed: false });
             saveData();
-            taskInput.value = '';
-            // We keep the project name in the input for rapid entry
+            input.value = '';
+            // Don't clear project, so user can add multiple tasks to same project easily
         }
     });
 
-    // 3. Delete & Toggle Task
     window.toggleTask = (id) => {
         tasks = tasks.map(t => t.id === id ? {...t, completed: !t.completed} : t);
         saveData();
     };
 
     window.deleteTask = (id) => {
-        if(confirm('Delete this task?')) {
+        // Find element to animate out
+        const el = document.getElementById(`task-${id}`);
+        if(el) {
+            el.style.transform = 'translateX(20px)';
+            el.style.opacity = '0';
+        }
+        setTimeout(() => {
             tasks = tasks.filter(t => t.id !== id);
             saveData();
-        }
+        }, 200); // Wait for animation
     };
 
-    // 4. View Switching
     window.setView = (view) => {
         currentView = view;
-        // Update button styles
         buttons.forEach(btn => btn.classList.remove('active'));
         if (view === 'list') buttons[0].classList.add('active');
         else buttons[1].classList.add('active');
         render();
     };
 
-    // 5. Render Logic
-    function render() {
-        appContainer.innerHTML = '';
-
-        if (tasks.length === 0) {
-            appContainer.innerHTML = '<p style="text-align:center; color:#888;">No tasks yet. Add one!</p>';
-            return;
-        }
-
-        if (currentView === 'list') {
-            renderListView();
-        } else {
-            renderProjectView();
-        }
-    }
-
+    // --- Rendering ---
     function createCardHTML(task) {
         return `
-            <div class="task-card ${task.completed ? 'completed' : ''}">
-                <div class="task-info">
-                    <input type="checkbox" class="checkbox" 
-                        ${task.completed ? 'checked' : ''} 
-                        onchange="toggleTask(${task.id})">
-                    <div>
-                        <div>${task.text}</div>
-                        <div class="task-badge">${task.project}</div>
-                    </div>
+            <div class="task-card ${task.completed ? 'completed' : ''} animate-enter" id="task-${task.id}">
+                <label class="check-container">
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})">
+                    <span class="checkmark"></span>
+                </label>
+                
+                <div class="task-details">
+                    <div class="task-text">${task.text}</div>
+                    ${currentView === 'list' ? `<div class="project-badge">${task.project}</div>` : ''}
                 </div>
+
                 <button class="delete-btn" onclick="deleteTask(${task.id})">&times;</button>
             </div>
         `;
     }
 
-    function renderListView() {
-        const listDiv = document.createElement('div');
-        listDiv.className = 'task-list';
-        // Sort: Pending first, then Completed
-        const sortedTasks = [...tasks].sort((a, b) => a.completed - b.completed);
-        
-        listDiv.innerHTML = sortedTasks.map(task => createCardHTML(task)).join('');
-        appContainer.appendChild(listDiv);
+    function render() {
+        appContainer.innerHTML = '';
+
+        if (tasks.length === 0) {
+            appContainer.innerHTML = `
+                <div style="text-align:center; margin-top:50px; opacity:0.5;">
+                    <div style="font-size:3rem; margin-bottom:10px;">✨</div>
+                    <p>No tasks yet. Enjoy your day!</p>
+                </div>`;
+            return;
+        }
+
+        if (currentView === 'list') {
+            const sortedTasks = [...tasks].sort((a, b) => a.completed - b.completed);
+            appContainer.innerHTML = sortedTasks.map(createCardHTML).join('');
+        } else {
+            const projects = [...new Set(tasks.map(t => t.project))].sort();
+            projects.forEach(project => {
+                const pTasks = tasks.filter(t => t.project === project);
+                const html = `
+                    <div class="animate-enter">
+                        <div class="project-group-title">${project} (${pTasks.length})</div>
+                        ${pTasks.map(createCardHTML).join('')}
+                    </div>
+                `;
+                appContainer.innerHTML += html;
+            });
+        }
     }
 
-    function renderProjectView() {
-        // Get unique projects
-        const projects = [...new Set(tasks.map(t => t.project))].sort();
-
-        projects.forEach(project => {
-            const projectGroup = document.createElement('div');
-            projectGroup.className = 'project-group';
-            
-            const projectTasks = tasks.filter(t => t.project === project);
-            
-            projectGroup.innerHTML = `
-                <div class="project-title">${project} (${projectTasks.length})</div>
-                <div class="task-list">
-                    ${projectTasks.map(task => createCardHTML(task)).join('')}
-                </div>
-            `;
-            appContainer.appendChild(projectGroup);
-        });
-    }
-
-    // Initial Init
-    updateProjectSuggestions();
-    render();
+    // Start
+    init();
 
 </script>
 </body>
